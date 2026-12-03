@@ -1,5 +1,9 @@
 # SmartBrew Espresso Profiling Controller
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
+**Kiroween category: Frankenstein.** This project joins parts that don't usually go together: phase-angle TRIAC control of a mains vibratory pump, a 100 Hz PID loop on an ESP32-S3, a Bluetooth Low Energy coffee scale, the Meticulous espresso-profile JSON format, and an installable web dashboard (PWA) served from the microcontroller.
+
 ESP32 firmware that runs pressure/flow profiles on an espresso machine: it drives the vibratory pump through a TRIAC dimmer, reads a pressure transducer, and presses the machine's brew button through a relay. A web dashboard (served from LittleFS) and a BLE interface control it.
 
 ## Demo
@@ -13,6 +17,30 @@ ESP32 firmware that runs pressure/flow profiles on an espresso machine: it drive
 | ![Live shot: pressure, flow, weight and pump power during a simulated shot](docs/images/dashboard-live.png) | ![Profile editor: phase settings and target pressure curve preview](docs/images/profile-editor.png) |
 
 The live view shows a simulated shot of the built-in "Demo 1:2 (36 g)" profile: 3 bar pre-infusion, an eased ramp to 9 bar, then a linear decline to 6 bar. Pressure is blue, flow green and weight orange (g / 10). The editor draws the target curve from the same ramp shapes the firmware uses.
+
+## Testing it (for judges)
+
+You can try the full controller and dashboard without an espresso machine.
+
+**Option A: on the host, no hardware (about 1 minute).** Install [PlatformIO Core](https://docs.platformio.org/en/latest/core/installation/index.html), then:
+
+```sh
+git clone https://github.com/smartlife3d/smartbrew-espresso-kiroween.git
+cd smartbrew-espresso-kiroween
+pio test -e native
+```
+
+This builds the control logic for your computer and runs the unit tests. `test_sim` pulls a complete simulated shot through the real control loop and checks that it ends on the predictive weight cutoff.
+
+**Option B: on a bare ESP32-S3 board (simulation mode).** Any ESP32-S3 with 16 MB flash and 8 MB PSRAM (N16R8) works, with nothing wired to it.
+
+```sh
+./flash.sh -e esp32-sim -f      # pick the board's USB port when asked
+```
+
+Then join the `SmartBrew-Setup` Wi-Fi network, open `http://192.168.4.1/`, log in with the password `smartbrew` and press **Start shot**. A yellow **SIMULATION** badge confirms that no hardware is being driven. The **Wi-Fi** card can move the board onto your own network, where it is reachable at `http://smartbrew.local/`.
+
+Building the real-hardware firmware (`pio run -e esp32`) needs the wiring described below and a machine with mains-voltage parts. Only do that with the safety warning in mind.
 
 ## ⚠️ DANGER: MAINS VOLTAGE
 
@@ -125,9 +153,21 @@ After the spec was done I moved to chat, with Kiro running PlatformIO, flashing 
 - **Simulation mode.** I asked for a demo that needs no hardware. Kiro wrote a hydraulic model of the pump curve, puck resistance, compliance and drip lag (`src/sim_machine.*`), plus a host test that pulls a full shot through the real control loop. That shot ends on the predictive cutoff at about 24 s and 38 g. The video and screenshots above were taken in this mode.
 - **Home Wi-Fi setup.** Kiro added a Wi-Fi card to the dashboard and a serial console. It also fixed a login token that went stale after reboots. It watched the serial log while I saved my network and confirmed the board joined it.
 
+### Kiro features used
+
+- **Specs:** requirements, design and the task plan in `.kiro/specs/`, carried out with Run all tasks and parallel sub-agents.
+- **Vibe coding:** chat sessions for hardware bring-up, debugging, simulation mode and Wi-Fi setup. In these, Kiro ran the build, the tests, the flashing and the serial monitor itself.
+
+### Spec-driven compared with vibe coding
+
+The spec suited the large, safety-critical core. The requirements fixed the exact limits, such as 50 ms over-pressure, 100 ms sensor faults and the 90 s shot cap. The design turned those into checkable properties, and every task pointed back to the requirements it covered, so the parallel sub-agents built modules that fitted together. Vibe coding suited the parts that only showed up on real hardware: a board variant I hadn't planned for, a radio that needed less transmit power, and a stale login token after reboots. Those were quicker to fix in conversation, with Kiro reading the serial log directly.
+
 ### What worked well
 
 - The spec made the large parallel run possible. Each sub-agent got a task with clear requirement references, and the checkpoints caught integration problems early.
 - Keeping logic host-testable meant the control loop, safety rules and simulator could be checked on my Mac before anything was flashed.
 - Kiro running the build, flash and serial monitor itself made hardware debugging a conversation instead of copy-paste.
 
+## License
+
+[MIT](LICENSE). Third-party libraries keep their own licenses: ArduinoJson (MIT), AsyncTCP and ESPAsyncWebServer (LGPL-3.0), doctest (MIT) and RapidCheck (BSD-2-Clause). They are downloaded by PlatformIO at build time and are not included in this repository.
