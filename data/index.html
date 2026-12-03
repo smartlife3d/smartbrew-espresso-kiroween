@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1b1410">
+<title>SmartBrew Espresso</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>SmartBrew</h1>
+  <span id="conn" class="badge bad">offline</span>
+  <span id="scale" class="badge">scale: –</span>
+  <span id="sim" class="badge warn" hidden>SIMULATION</span>
+</header>
+
+<div id="banners">
+  <div id="fault" class="banner fault" hidden></div>
+  <div id="prebrew" class="banner warn" hidden></div>
+  <div id="notice" class="banner info" hidden></div>
+</div>
+
+<main>
+  <section id="live" class="card">
+    <div class="phase-row">
+      <span id="state" class="badge">idle</span>
+      <span id="phase">Phase –</span>
+      <span id="elapsed" class="big">0.0 s</span>
+    </div>
+    <div class="grid">
+      <div><label>Pressure</label><b id="pressure">0.0</b> bar</div>
+      <div><label>Flow</label><b id="flow">0.0</b> ml/s</div>
+      <div><label>Weight</label><b id="weight">0.0</b> g</div>
+      <div><label>Pump</label><b id="pump">0</b> %</div>
+    </div>
+    <canvas id="liveGraph" width="640" height="220"></canvas>
+  </section>
+
+  <section id="controls" class="card">
+    <div class="row">
+      <button id="btnStart" class="primary">Start shot</button>
+      <button id="btnStop" class="danger">Stop</button>
+    </div>
+    <div class="row">
+      <select id="profileSelect" aria-label="Profile"></select>
+      <button id="btnSelect">Select</button>
+    </div>
+    <div class="row">
+      <button id="btnTare">Tare scale</button>
+      <button id="btnClear">Clear fault</button>
+      <button id="btnReset">Reset calibration</button>
+    </div>
+    <div class="row" id="authRow">
+      <input id="password" type="password" placeholder="Password" autocomplete="current-password">
+      <button id="btnLogin">Log in</button>
+      <span id="authState" class="muted">not logged in</span>
+    </div>
+  </section>
+
+  <section id="editor" class="card">
+    <h2>Profile editor</h2>
+    <div id="edLock" class="muted" hidden>Profiles cannot be edited while a shot is running.</div>
+    <div class="row">
+      <select id="edSelect" aria-label="Profile to edit"></select>
+      <button id="edNew">New</button>
+      <button id="edDup">Duplicate</button>
+      <button id="edDel" class="danger-outline">Delete</button>
+    </div>
+    <div class="row">
+      <select id="edFormat" aria-label="Import/export format">
+        <option value="native">Native JSON</option>
+        <option value="meticulous">Meticulous JSON</option>
+      </select>
+      <button id="edExport">Export</button>
+      <button id="edImport">Import…</button>
+      <input id="edFile" type="file" accept=".json,application/json" hidden>
+    </div>
+    <div id="edImportInfo" class="muted" hidden></div>
+    <div id="edForm" hidden>
+      <div class="row">
+        <label class="fld grow">Name <input id="edName" type="text"></label>
+        <label class="fld">Target yield (g, 0 = none) <input id="edYield" type="number" step="any" min="0"></label>
+        <label class="fld">Drip lag override (s, blank = learned) <input id="edLag" type="number" step="any" min="0"></label>
+      </div>
+      <div id="edPhases"></div>
+      <div class="row">
+        <button id="edAddPhase">Add phase</button>
+        <button id="edSave" class="primary">Save profile</button>
+      </div>
+      <div id="edError" class="banner warn" hidden></div>
+      <h3>Target curve</h3>
+      <canvas id="previewGraph" width="640" height="220"></canvas>
+      <div class="legend">
+        <span style="color:#4fc3f7">pressure (bar)</span>
+        <span style="color:#81c784">flow (ml/s)</span>
+        <span style="color:#ff8a65">power (% / 10)</span>
+      </div>
+      <div class="muted">Phases without a time exit trigger are drawn with their ramp plus a 3 s hold.</div>
+    </div>
+  </section>
+
+  <section id="record" class="card">
+    <h2>Last shot</h2>
+    <div id="recordInfo" class="muted">No shot record yet.</div>
+    <canvas id="recordGraph" width="640" height="220"></canvas>
+    <div id="legend" class="legend">
+      <span style="color:#4fc3f7">pressure (bar)</span>
+      <span style="color:#81c784">flow (ml/s)</span>
+      <span style="color:#ffb74d">weight (g / 10)</span>
+    </div>
+    <h3>History</h3>
+    <ul id="history"></ul>
+  </section>
+  <section id="wifi" class="card">
+    <h2>Wi-Fi</h2>
+    <div id="wifiStatus" class="muted">–</div>
+    <div class="row">
+      <select id="wifiSsidList"><option value="">Scan for networks…</option></select>
+      <button id="wifiScan">Scan</button>
+    </div>
+    <div class="row">
+      <input id="wifiSsid" placeholder="Network name (SSID)" autocomplete="off" autocapitalize="off" style="flex:1;min-width:0">
+    </div>
+    <div class="row">
+      <input id="wifiPass" type="password" placeholder="Password" autocomplete="new-password" style="flex:1;min-width:0">
+    </div>
+    <div class="row">
+      <button id="wifiSave" class="primary">Save and connect</button>
+      <button id="wifiForget" class="danger-outline">Forget network</button>
+    </div>
+    <div class="muted">The controller restarts and joins your network. Then reconnect your phone to home Wi-Fi and open <b>http://smartbrew.local/</b>. If the join fails, the <b>SmartBrew-Setup</b> hotspot returns after 30 s.</div>
+  </section>
+</main>
+
+<script src="app.js"></script>
+</body>
+</html>
