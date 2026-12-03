@@ -18,6 +18,18 @@ ESP32 firmware that runs pressure/flow profiles on an espresso machine: it drive
 
 The live view shows a simulated shot of the built-in "Demo 1:2 (36 g)" profile: 3 bar pre-infusion, an eased ramp to 9 bar, then a linear decline to 6 bar. Pressure is blue, flow green and weight orange (g / 10). The editor draws the target curve from the same ramp shapes the firmware uses.
 
+## Background
+
+My first espresso machine was a Gemilai 3007L, a single-boiler machine with a vibratory pump. I soon found it had no over-pressure valve (OPV), so the pump pushed the puck as hard as it could on every shot. I fitted an aftermarket OPV and wired the pump through a simple dimmer so I could set the brew pressure myself.
+
+That worked, but I had to stand at the machine and turn the knob through every shot: low for pre-infusion, up to 9 bar, then back down as the puck eroded. Profiling of this kind is what high-end machines do automatically, and I was doing it by hand.
+
+The second problem was timing the stop. The 3007L has one boiler, so it can't steam while it brews. If a Bluetooth scale could end the shot at the right weight, I could walk away and prepare the milk while the shot runs.
+
+I had built several ESP32 projects, so the goal was clear: replace the dimmer knob with an ESP32 that also presses the brew button. The ESP32 has Bluetooth built in, so it can read the scale too. Together these turn a basic single-boiler machine into a profiling machine. It runs a different pressure or flow in each stage of the shot, stops on weight, and learns the machine's drip lag so the cup lands on target.
+
+The controller is an add-on, not a replacement. The machine keeps its own logic board, boiler control and safety cut-outs. SmartBrew only adds a TRIAC stage on the pump feed, a pressure sensor on the brew line and an isolated relay across the brew button. The same approach should work on other machines with a vibratory pump and a momentary brew button.
+
 ## Testing it (for judges)
 
 You can try the full controller and dashboard without an espresso machine.
